@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Campaign } from '../db/db';
 import {
   ANOMALY_LIMIT_M3,
+  buildHistoryMap,
   computeConsumption,
+  isHighConsumptionNormal,
   keyOf,
   selectPreviousCampaign,
 } from './consumption';
@@ -100,5 +102,51 @@ describe('computeConsumption', () => {
     const prev = new Map([[keyOf('A', '255'), 30]]);
     const map = computeConsumption(records, prev);
     expect(map.get(keyOf('A', '255'))?.status).toBe('ok');
+  });
+
+  it('marca como high-normal quando histórico do apartamento já tem consumo alto recorrente', () => {
+    const prev = new Map([[keyOf('A', '258'), 1190]]);
+    const history = new Map([[keyOf('A', '258'), [40, 44, 42]]]);
+    const map = computeConsumption([{ towerId: 'A', aptCode: '258', index: 1234 }], prev, history);
+    expect(map.get(keyOf('A', '258'))).toEqual({
+      previousIndex: 1190,
+      consumption: 44,
+      status: 'high-normal',
+    });
+  });
+
+  it('mantém anomalia se salto for muito acima da própria média histórica alta', () => {
+    const prev = new Map([[keyOf('A', '258'), 1140]]);
+    const history = new Map([[keyOf('A', '258'), [40, 44]]]);
+    const map = computeConsumption([{ towerId: 'A', aptCode: '258', index: 1234 }], prev, history);
+    expect(map.get(keyOf('A', '258'))?.status).toBe('anomaly');
+  });
+
+  it('mantém anomalia quando há apenas 1 mês anterior de histórico alto', () => {
+    const prev = new Map([[keyOf('A', '258'), 1190]]);
+    const history = new Map([[keyOf('A', '258'), [45]]]);
+    const map = computeConsumption([{ towerId: 'A', aptCode: '258', index: 1234 }], prev, history);
+    expect(map.get(keyOf('A', '258'))?.status).toBe('anomaly');
+  });
+
+  it('consumo negativo é sempre anomalia mesmo com histórico alto', () => {
+    expect(isHighConsumptionNormal(-5, [40, 45])).toBe(false);
+    const prev = new Map([[keyOf('A', '256'), 150]]);
+    const history = new Map([[keyOf('A', '256'), [40, 45]]]);
+    const map = computeConsumption([{ towerId: 'A', aptCode: '256', index: 100 }], prev, history);
+    expect(map.get(keyOf('A', '256'))?.status).toBe('anomaly');
+  });
+});
+
+describe('buildHistoryMap', () => {
+  it('calcula consumos históricos consecutivos por apartamento', () => {
+    const camps = [camp(1, 5, 2026), camp(2, 6, 2026), camp(3, 7, 2026)];
+    const recs = new Map([
+      [1, [{ campaignId: 1, towerId: 'A', floor: 3, unit: 1, side: 'right' as const, aptCode: '31', photo: null, index: 100, capturedAt: 1, updatedAt: 1 }]],
+      [2, [{ campaignId: 2, towerId: 'A', floor: 3, unit: 1, side: 'right' as const, aptCode: '31', photo: null, index: 142, capturedAt: 2, updatedAt: 2 }]],
+      [3, [{ campaignId: 3, towerId: 'A', floor: 3, unit: 1, side: 'right' as const, aptCode: '31', photo: null, index: 185, capturedAt: 3, updatedAt: 3 }]],
+    ]);
+    const history = buildHistoryMap(camps, recs);
+    expect(history.get(keyOf('A', '31'))).toEqual([42, 43]);
   });
 });

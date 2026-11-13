@@ -1,5 +1,26 @@
 # 07 - Changelog
 
+## 2026-11-13 — Exportação ZIP por Torre, Planilha Excel Completa (1435 Apts) e Inteligência de Consumo Histórico
+
+### Feito
+
+- **Exportação ZIP por Torre sem Subpastas de Andar (`src/lib/exportZip.ts`)**:
+  - Removida a criação de subpastas `Andar XX/` dentro do arquivo `.zip`; agora as fotos são agrupadas diretamente por torre (`Torre A/A-31.jpg`, `Torre B/B-201.jpg`, etc.).
+- **Planilha Excel Completa com Todos os 1435 Apartamentos (`src/lib/exportExcel.ts`)**:
+  - Corrigida a omissão de unidades sem leitura ou sem base anterior (ex: Torre B ap 201, que fazia a aba `Consumo` listar 1434 linhas em vez de 1435).
+  - As abas `Índices` e `Consumo` agora percorrem todas as unidades válidas definidas em `TOWERS` (1435 apartamentos no total, ordenados por Torre/Andar/Unidade), exibindo status `'Sem leitura'` ou `'Sem base'` quando aplicável.
+- **Inteligência de Consumo Alto Recorrente (`src/lib/consumption.ts`, `src/screens/ConsumptionScreen.tsx`, `src/lib/exportExcel.ts`)**:
+  - Adicionado aprendizado baseado no histórico de leituras anteriores do mesmo apartamento (`buildHistoryMap` + `isHighConsumptionNormal`).
+  - Quando um apartamento possui pelo menos 2 consumos anteriores válidos acima de `30 m³` (média histórica > 30 m³), o consumo atual dentro de até `+40%` da sua própria média histórica deixa de ser marcado como `'Anomalia'` e passa a ser classificado como `'high-normal'` (`Normal (Histórico)` no Excel e contabilizado separadamente na tela de Consumo).
+  - Consumos negativos ou saltos bruscos fora da curva histórica continuam sendo sinalizados como `'Anomalia'`.
+
+### Testes
+
+- `npm run test`: **105/105** testes unitários aprovados (incluindo novos testes em `consumption.test.ts` e `export.test.ts`).
+- `npm run build`: Typecheck (`tsc -b`) e build Vite aprovados.
+
+---
+
 ## 2026-11-03 — Modernização Visual Estética Fluida (Padrão Hidrômetro-Motion)
 
 ### Feito

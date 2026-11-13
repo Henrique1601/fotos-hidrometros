@@ -1,13 +1,27 @@
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 import { db, Campaign, MeterRecord } from '../db/db';
-import { TOWERS, towerTotalUnits, isValidCondoUnit } from './towers';
+import { TOWERS, towerTotalUnits, towerUnits, isValidCondoUnit } from './towers';
 import { campaignLabel, sideLabel } from './utils';
-import { loadConsumption, keyOf } from './consumption';
+import { loadConsumption, keyOf, ConsumptionStatus } from './consumption';
 import { NamedBlob } from './exportZip';
 
 export interface ExcelOptions {
   towerId?: string;
+}
+
+function formatStatusLabel(status: ConsumptionStatus | undefined, hasCurrentIndex: boolean): string {
+  if (!hasCurrentIndex) return 'Sem leitura';
+  switch (status) {
+    case 'anomaly':
+      return 'Anomalia';
+    case 'high-normal':
+      return 'Normal (Histórico)';
+    case 'ok':
+      return 'OK';
+    default:
+      return 'Sem base';
+  }
 }
 
 export async function buildExcel(campaign: Campaign, opts: ExcelOptions = {}): Promise<NamedBlob> {
@@ -16,7 +30,7 @@ export async function buildExcel(campaign: Campaign, opts: ExcelOptions = {}): P
   const uniqueMap = new Map<string, MeterRecord>();
   for (const r of all) {
     if (!isValidCondoUnit(r.towerId, r.aptCode)) continue;
-    const key = `${r.towerId}:${r.aptCode}`;
+    const key = keyOf(r.towerId, r.aptCode);
     const existing = uniqueMap.get(key);
     if (!existing) {
       uniqueMap.set(key, r);
@@ -30,10 +44,31 @@ export async function buildExcel(campaign: Campaign, opts: ExcelOptions = {}): P
     }
   }
 
-  const cleanAll = Array.from(uniqueMap.values());
-  const records = (opts.towerId ? cleanAll.filter((r) => r.towerId === opts.towerId) : cleanAll).sort(
-    (a, b) => a.towerId.localeCompare(b.towerId) || a.floor - b.floor || a.unit - b.unit,
-  );
+  const targetTowers = opts.towerId ? TOWERS.filter((t) => t.id === opts.towerId) : TOWERS;
+  const records: MeterRecord[] = [];
+  for (const tower of [...targetTowers].sort((a, b) => a.id.localeCompare(b.id))) {
+    const units = towerUnits(tower).sort((a, b) => a.floor - b.floor || a.unit - b.unit);
+    for (const u of units) {
+      const existing = uniqueMap.get(keyOf(tower.id, u.aptCode));
+      if (existing) {
+        records.push(existing);
+      } else {
+        records.push({
+          campaignId: campaign.id!,
+          towerId: tower.id,
+          floor: u.floor,
+          unit: u.unit,
+          side: u.side,
+          aptCode: u.aptCode,
+          photo: null,
+          index: null,
+          capturedAt: 0,
+          updatedAt: 0,
+        });
+      }
+    }
+  }
+
   const consumption = await loadConsumption(campaign, records);
 
   const rows: (string | number)[][] = [['Torre', 'Ap', 'Lado', 'Índice Anterior', 'Índice Atual', 'Consumo']];
@@ -60,8 +95,7 @@ export async function buildExcel(campaign: Campaign, opts: ExcelOptions = {}): P
   ];
 
   const towers = new Map<string, { total: number; photos: number; indices: number }>();
-  for (const t of TOWERS) {
-    if (opts.towerId && t.id !== opts.towerId) continue;
+  for (const t of targetTowers) {
     towers.set(t.id, { total: towerTotalUnits(t), photos: 0, indices: 0 });
   }
   for (const r of records) {
@@ -86,14 +120,14 @@ export async function buildExcel(campaign: Campaign, opts: ExcelOptions = {}): P
   ];
   for (const r of records) {
     const c = consumption.get(keyOf(r.towerId, r.aptCode));
-    if (!c || c.consumption === null) continue;
+    const hasCurrentIndex = r.index !== null && r.index !== undefined;
     consRows.push([
       `Torre ${r.towerId}`,
       r.aptCode,
-      c.previousIndex ?? '',
-      r.index ?? '',
-      c.consumption,
-      c.status === 'anomaly' ? 'Anomalia' : 'OK',
+      c?.previousIndex !== null && c?.previousIndex !== undefined ? c.previousIndex : '',
+      hasCurrentIndex ? r.index! : '',
+      c?.consumption !== null && c?.consumption !== undefined ? c.consumption : '',
+      formatStatusLabel(c?.status, hasCurrentIndex),
     ]);
   }
   const consSheet = XLSX.utils.aoa_to_sheet(consRows);
@@ -103,7 +137,7 @@ export async function buildExcel(campaign: Campaign, opts: ExcelOptions = {}): P
     { wch: 16 },
     { wch: 14 },
     { wch: 10 },
-    { wch: 10 },
+    { wch: 18 },
   ];
 
   const wb = XLSX.utils.book_new();

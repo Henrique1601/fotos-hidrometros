@@ -2,7 +2,7 @@ import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { db, Campaign, MeterRecord } from '../db/db';
 import { isValidCondoUnit } from './towers';
-import { campaignLabel, pad2 } from './utils';
+import { campaignLabel } from './utils';
 import { watermarkPhoto, formatWatermarkDate } from './watermark';
 
 export interface NamedBlob {
@@ -39,13 +39,14 @@ export async function buildPhotosZip(
 
   const zip = new JSZip();
   for (const r of records) {
-    const folder = zip.folder(`Torre ${r.towerId}`)?.folder(`Andar ${pad2(r.floor)}`);
+    const folder = zip.folder(`Torre ${r.towerId}`);
     if (!folder || !r.photo) continue;
     if (opts.watermark) {
       const label = `${r.aptCode} · ${formatWatermarkDate(r.capturedAt)}`;
-      folder.file(`${r.towerId}-${r.aptCode}.jpg`, await watermarkPhoto(r.photo, label));
+      const watermarked = await watermarkPhoto(r.photo, label);
+      folder.file(`${r.towerId}-${r.aptCode}.jpg`, await watermarked.arrayBuffer());
     } else {
-      folder.file(`${r.towerId}-${r.aptCode}.jpg`, r.photo);
+      folder.file(`${r.towerId}-${r.aptCode}.jpg`, await r.photo.arrayBuffer());
     }
   }
   const blob = await zip.generateAsync({ type: 'blob' });

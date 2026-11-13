@@ -74,8 +74,9 @@ export default function ConsumptionScreen({ campaignId, go, toast }: Props) {
     const max = Math.max(...consumptions);
     const min = Math.min(...consumptions);
     const anomalies = values.filter((v) => v.status === 'anomaly').length;
+    const highNormal = values.filter((v) => v.status === 'high-normal').length;
     const noBase = [...consumption.values()].filter((v) => v.status === 'no-base').length;
-    return { total, avg, max, min, anomalies, noBase, count: values.length };
+    return { total, avg, max, min, anomalies, highNormal, noBase, count: values.length };
   }, [consumption]);
 
   const chronologicalCampaigns = useMemo(() => {
@@ -109,6 +110,7 @@ export default function ConsumptionScreen({ campaignId, go, toast }: Props) {
         anomaliesCount: number;
       }> = [];
 
+      const historyByKey = new Map<string, number[]>();
       for (let i = 1; i < chronologicalCampaigns.length; i++) {
         const curr = chronologicalCampaigns[i];
         const prev = chronologicalCampaigns[i - 1];
@@ -117,8 +119,15 @@ export default function ConsumptionScreen({ campaignId, go, toast }: Props) {
         const prevMap = new Map<string, number | null | undefined>(
           prevRecords.map((r) => [keyOf(r.towerId, r.aptCode), r.index]),
         );
-        const compMap = computeConsumption(currRecords, prevMap);
+        const compMap = computeConsumption(currRecords, prevMap, historyByKey);
         const validComps = [...compMap.values()].filter((c) => c.consumption !== null);
+        for (const [k, c] of compMap.entries()) {
+          if (c.consumption !== null && c.consumption >= 0) {
+            const list = historyByKey.get(k);
+            if (list) list.push(c.consumption);
+            else historyByKey.set(k, [c.consumption]);
+          }
+        }
         if (validComps.length > 0) {
           const total = validComps.reduce((acc, c) => acc + c.consumption!, 0);
           const avg = total / validComps.length;
@@ -221,6 +230,12 @@ export default function ConsumptionScreen({ campaignId, go, toast }: Props) {
             <span>Menor: {stats.min} m³</span>
             <span>·</span>
             <span>Maior: {stats.max} m³</span>
+            {stats.highNormal > 0 && (
+              <>
+                <span>·</span>
+                <span style={{ color: 'var(--cyan)' }}>{stats.highNormal} alto normal (histórico)</span>
+              </>
+            )}
           </GlassCard>
 
           <h3 className="section-title" style={{ margin: '16px 0 8px' }}>Por torre</h3>
