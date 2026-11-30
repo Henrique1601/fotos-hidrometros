@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, BarChart3, Droplets, AlertTriangle, Info, TrendingUp } from 'lucide-react';
-import { db, MeterRecord } from '../db/db';
+import { db, Campaign, MeterRecord } from '../db/db';
 import { TOWERS, towerTotalUnits, isValidCondoUnit } from '../lib/towers';
 import {
   Consumption,
@@ -21,10 +21,13 @@ interface Props {
   toast: NotifyFn;
 }
 
+const EMPTY_CAMPAIGNS: Campaign[] = [];
+const EMPTY_RECORDS: MeterRecord[] = [];
+
 export default function ConsumptionScreen({ campaignId, go, toast }: Props) {
   const campaign = useLiveQuery(() => db.campaigns.get(campaignId), [campaignId]);
-  const allCampaigns = useLiveQuery(() => db.campaigns.toArray(), []) ?? [];
-  const records = useLiveQuery(() => db.records.where('campaignId').equals(campaignId).toArray(), [campaignId]) ?? [];
+  const allCampaigns = useLiveQuery(() => db.campaigns.toArray(), []) ?? EMPTY_CAMPAIGNS;
+  const records = useLiveQuery(() => db.records.where('campaignId').equals(campaignId).toArray(), [campaignId]) ?? EMPTY_RECORDS;
 
   const [consumption, setConsumption] = useState<Map<string, Consumption>>(new Map());
   const [loading, setLoading] = useState(true);

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, Gauge, ImageOff, Maximize2, Share2, X } from 'lucide-react';
 import { db, Campaign, MeterRecord } from '../db/db';
@@ -22,6 +22,18 @@ export default function HistoryScreen({ towerId, aptCode, go, toast }: Props) {
     [towerId, aptCode],
   ) ?? [];
   const [zoomPhoto, setZoomPhoto] = useState<{ blob: Blob; label: string } | null>(null);
+
+  useEffect(() => {
+    if (!zoomPhoto) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setZoomPhoto(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoomPhoto]);
 
   const campaignMap = useMemo(() => new Map(campaigns.map((c) => [c.id!, c])), [campaigns]);
 
@@ -96,7 +108,7 @@ export default function HistoryScreen({ towerId, aptCode, go, toast }: Props) {
               </div>
               <div className="history-meta">
                 <span>Andar {pad2(r.floor)} · {sideLabel(r.side)}</span>
-                {r.capturedAt && (
+                {r.capturedAt && r.photo && (
                   <span>Fotografado: {new Date(r.capturedAt).toLocaleDateString('pt-BR')}</span>
                 )}
                 {r.indexedAt && (

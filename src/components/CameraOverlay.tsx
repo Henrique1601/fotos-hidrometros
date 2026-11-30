@@ -219,8 +219,10 @@ export default function CameraOverlay({ campaignId, towerId, apt, initialPhoto, 
       const a = document.createElement('a');
       a.href = url;
       a.download = `Torre${towerId}-apt${apt.aptCode}-${ts}.jpg`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
       console.warn('Download marca d\'água falhou:', e);
     }
@@ -310,9 +312,6 @@ export default function CameraOverlay({ campaignId, towerId, apt, initialPhoto, 
         const url = URL.createObjectURL(b);
         setPreview(url);
         setPhase('preview');
-        if (autoDownload) {
-          void downloadWatermarked(b);
-        }
         if (realtimeOcr) {
           setOcrBusy(true);
           recognizeMeter(b)
@@ -402,30 +401,26 @@ export default function CameraOverlay({ campaignId, towerId, apt, initialPhoto, 
   }, []);
 
   const toggleAutoDownload = useCallback(() => {
-    setAutoDownload((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('foto-hidro:auto-download', String(next));
-      } catch {
-        // ignore
-      }
-      toast?.(next ? 'Download automático ativado' : 'Download automático desativado (economiza bateria)');
-      return next;
-    });
-  }, [toast]);
+    const next = !autoDownload;
+    setAutoDownload(next);
+    try {
+      localStorage.setItem('foto-hidro:auto-download', String(next));
+    } catch {
+      // ignore
+    }
+    toast?.(next ? 'Download automático ativado' : 'Download automático desativado (economiza bateria)');
+  }, [autoDownload, toast]);
 
   const toggleRealtimeOcr = useCallback(() => {
-    setRealtimeOcr((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('foto-hidro:realtime-ocr', String(next));
-      } catch {
-        // ignore
-      }
-      toast?.(next ? 'OCR em tempo real ativado' : 'OCR em tempo real desativado (economiza bateria)');
-      return next;
-    });
-  }, [toast]);
+    const next = !realtimeOcr;
+    setRealtimeOcr(next);
+    try {
+      localStorage.setItem('foto-hidro:realtime-ocr', String(next));
+    } catch {
+      // ignore
+    }
+    toast?.(next ? 'OCR em tempo real ativado' : 'OCR em tempo real desativado (economiza bateria)');
+  }, [realtimeOcr, toast]);
 
   const changeZoom = useCallback(
     async (delta: number) => {
@@ -517,8 +512,11 @@ export default function CameraOverlay({ campaignId, towerId, apt, initialPhoto, 
       index: ocr?.value ?? undefined,
       capturedAt: Date.now(),
     });
+    if (autoDownload) {
+      void downloadWatermarked(blob);
+    }
     onSaved(ocr?.value ?? undefined);
-  }, [blob, campaignId, towerId, apt, onSaved, ocr]);
+  }, [blob, autoDownload, downloadWatermarked, campaignId, towerId, apt, onSaved, ocr]);
 
   const handleFile = useCallback(
     async (file: File) => {
@@ -549,9 +547,6 @@ export default function CameraOverlay({ campaignId, towerId, apt, initialPhoto, 
         setFlash(true);
         setTimeout(() => setFlash(false), 220);
         setPhase('preview');
-        if (autoDownload) {
-          void downloadWatermarked(file);
-        }
         if (realtimeOcr) {
           setOcrBusy(true);
           recognizeMeter(file)

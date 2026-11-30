@@ -1,5 +1,30 @@
 # 07 - Changelog
 
+## 2026-11-30 — Correção de Bugs Críticos: Download Automático Pós-Aprovação, Loop Infinito em Consumo e Sobreposições Mobile
+
+### Feito
+
+- **Download Automático de Foto Pós-Aprovação (`src/components/CameraOverlay.tsx`)**:
+  - Movido o disparo de `downloadWatermarked` do momento da captura para `handleSave` (ao clicar em **"Salvar e próximo"**), garantindo que a foto só seja baixada após o leiturista aprovar que a foto está boa.
+  - Corrigida a revogação prematura do `ObjectURL` (`setTimeout(..., 1000)` + `document.body.appendChild(a)`) que impedia o navegador mobile de iniciar o download.
+  - Corrigido aviso React `Cannot update a component (App) while rendering a different component (CameraOverlay)` ao mover `toast?.(...)` para fora do updater de `setState` em `toggleAutoDownload` e `toggleRealtimeOcr`.
+
+- **Correção de Loop Infinito em `ConsumptionScreen.tsx`**:
+  - Substituídos os fallbacks inline `?? []` em `useLiveQuery` por constantes estáveis (`EMPTY_CAMPAIGNS`, `EMPTY_RECORDS`), eliminando o erro crítico `Maximum update depth exceeded`.
+
+- **Correções de Layout e UX Mobile (`src/styles.css` + `src/screens/HistoryScreen.tsx`)**:
+  - Adicionado `position: relative` em `.cam-tool` para corrigir o empilhamento/sobreposição dos rótulos `.cam-tool-sub` (`MIRA`, `BURST`, `SOM`, `BAIXAR`, `OCR`) na barra lateral da câmera.
+  - Reposicionado `.iv-photo-actions` (`Girar 90°`) para `top: 12px; right: 12px;` para evitar sobreposição com o badge `.iv-meta` na tela de Índices.
+  - Em `HistoryScreen.tsx`: adicionado suporte à tecla `Escape` para fechar o lightbox de foto ampliada e corrigida a exibição de `"Fotografado:"` apenas quando `r.photo` existir.
+
+### Testes
+
+- `npm run test`: **105/105** testes unitários aprovados.
+- `npm run test:e2e`: **8/8** testes Playwright E2E aprovados.
+- `npm run build`: Typecheck TypeScript (`tsc -b`) e build Vite 100% aprovados.
+
+---
+
 ## 2026-11-13 — Exportação ZIP por Torre, Planilha Excel Completa (1435 Apts) e Inteligência de Consumo Histórico
 
 ### Feito
