@@ -194,10 +194,11 @@ export default function ConsumptionScreen({ campaignId, go, toast }: Props) {
         <button className="icon-btn glass" onClick={() => go({ name: 'home' })} aria-label="Voltar">
           <ArrowLeft size={18} />
         </button>
-        <div>
-          <h1 className="display-title" style={{ fontSize: '1.1rem' }}>Consumo</h1>
-          <p className="app-subtitle">{label}</p>
+        <div className="header-center">
+          <h1 className="header-title">Consumo</h1>
+          <p className="header-sub">{label}</p>
         </div>
+        <span className="header-spacer" />
       </header>
 
       {loading ? (

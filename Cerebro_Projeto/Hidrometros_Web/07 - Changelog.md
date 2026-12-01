@@ -1,5 +1,34 @@
 # 07 - Changelog
 
+## 2026-12-01 (2) — Auditoria Completa no Navegador & Polimento de UI/UX Mobile e Desktop
+
+### Feito
+
+- **Tela Índices (`src/screens/Indices.tsx` + `src/styles.css`)**:
+  - Criada faixa dedicada `.iv-photo-topbar` acima da foto para exibir número do apartamento, andar, lado, `Ant:`, `✓ Salvo` e o botão `Desfazer índice`, eliminando a sobreposição e oclusão que ocorria com os botões de Zoom, Tela Cheia e Girar 90°.
+  - Convertido o popover `Configurar Zoom` para modal centralizado com backdrop (`.iv-zoom-popover-backdrop`), evitando cortes em `390px`/`360px`.
+  - Reorganizada a barra inferior (`.iv-nav` + `.iv-nav-secondary`) para que `Voltar`, `1/1` e `Avançar` caibam sem corte em `390px`, com o botão WhatsApp dedicado logo abaixo.
+  - Ajustada concordância singular/plural (`1 foto pendente`).
+- **Coleta, AptButton & Câmera (`src/components/AptButton.tsx`, `src/screens/Collect.tsx`, `src/components/CameraOverlay.tsx`)**:
+  - Corrigido HTML inválido de botão aninhado (`<button>` dentro de `<button>`) separando os botões de `Histórico` e `Remover foto` como irmãos dentro de `.apt-card-wrap` (e atualizado seletor em `e2e/app.spec.ts`).
+  - Reduzido o delay da animação de entrada em `Collect.tsx` (`duration: 0.12s`, `stagger: 0.008s`) para exibição imediata de todos os 8 cards.
+  - Adicionada pill escura sob o código do apartamento sobre fotos (`.apt-code`) para alto contraste em fotos claras.
+  - Adicionado estado visual de carregamento (`Iniciando câmera…`) com botão imediato de fallback `Usar galeria / arquivo` na câmera, além de alto contraste em `.cam-tool.is-on` e pill escura em `.cam-sub`.
+- **Home, Exportar, Nova Medição, Consumo & CSS Global**:
+  - Associados `<label htmlFor>` e `aria-label` aos `<select>` de Mês/Ano em `NewCampaign.tsx`.
+  - Corrigida centralização do header em `ConsumptionScreen.tsx` no desktop (`1280px`).
+  - Corrigida concordância singular/plural em `Export.tsx`.
+  - Adicionadas scrollbars escuras globais, ajuste de torres `A–H` em mobile (`390px`), contraste aprimorado em `.empty-state` e espaçamento inferior para evitar sobreposição do toast.
+
+### Testes
+
+- `npm run test`: **109/109** testes unitários aprovados.
+- `npm run test:e2e`: **8/8** testes Playwright E2E aprovados.
+- `npm run build`: Typecheck (`tsc -b`) e build Vite aprovados.
+- Revalidação visual no navegador (`390×844` e `1280×800`): **0 erros de console**.
+
+---
+
 ## 2026-12-01 — Múltiplos Modos e Níveis de Zoom Configuráveis na Conferência de Índices
 
 ### Feito

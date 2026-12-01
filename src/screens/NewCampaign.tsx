@@ -80,8 +80,14 @@ export default function NewCampaign({ go, toast }: Props) {
 
         <div className="field-row">
           <div className="field-half">
-            <label className="field-label">Mês</label>
-            <select className="text-input" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
+            <label className="field-label" htmlFor="nc-month">Mês</label>
+            <select
+              id="nc-month"
+              className="text-input"
+              value={month}
+              onChange={(e) => setMonth(Number(e.target.value))}
+              aria-label="Mês da medição"
+            >
               {MONTHS.map((m, i) => (
                 <option key={m} value={i + 1}>
                   {m}
@@ -90,8 +96,14 @@ export default function NewCampaign({ go, toast }: Props) {
             </select>
           </div>
           <div className="field-half">
-            <label className="field-label">Ano</label>
-            <select className="text-input" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+            <label className="field-label" htmlFor="nc-year">Ano</label>
+            <select
+              id="nc-year"
+              className="text-input"
+              value={year}
+              onChange={(e) => setYear(Number(e.target.value))}
+              aria-label="Ano da medição"
+            >
               {years.map((y) => (
                 <option key={y} value={y}>
                   {y}

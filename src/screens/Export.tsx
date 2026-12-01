@@ -279,7 +279,8 @@ export default function Export({ campaignId, go, toast }: Props) {
           })}
         </div>
         <p className="hint">
-          {photos} fotos capturadas · {indices} índices preenchidos.
+          {photos} {photos === 1 ? 'foto capturada' : 'fotos capturadas'} · {indices}{' '}
+          {indices === 1 ? 'índice preenchido' : 'índices preenchidos'}.
         </p>
       </GlassCard>
 

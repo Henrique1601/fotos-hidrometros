@@ -18,38 +18,49 @@ export default function AptButton({ apt, hasPhoto, hasIndex, photo, onTap, onDel
   const state = hasIndex ? 'indexed' : hasPhoto ? 'photo' : 'empty';
 
   return (
-    <button
-      className={`apt-btn apt-${state}${active ? ' apt-active' : ''}`}
-      onClick={onTap}
-      aria-label={`Apartamento ${apt.aptCode}`}
-    >
-      {thumb && <span className="apt-thumb" style={{ backgroundImage: `url(${thumb})` }} />}
-      <span className="apt-code">{apt.aptCode}</span>
-      <span className="apt-status">
-        {state === 'indexed' && <Gauge size={12} aria-hidden />}
-        {state === 'photo' && <Check size={12} aria-hidden />}
-        {state === 'empty' && <span className="apt-dot" aria-hidden />}
-      </span>
+    <div className={`apt-card-wrap${active ? ' apt-active-wrap' : ''}`}>
+      <button
+        type="button"
+        className={`apt-btn apt-${state}${active ? ' apt-active' : ''}`}
+        onClick={onTap}
+        aria-label={`Apartamento ${apt.aptCode}`}
+      >
+        {thumb && <span className="apt-thumb" style={{ backgroundImage: `url(${thumb})` }} />}
+        <span className="apt-code">{apt.aptCode}</span>
+        <span className="apt-status">
+          {state === 'indexed' && <Gauge size={12} aria-hidden />}
+          {state === 'photo' && <Check size={12} aria-hidden />}
+          {state === 'empty' && <span className="apt-dot" aria-hidden />}
+        </span>
+      </button>
       {onHistory && (
-        <span
+        <button
+          type="button"
           className="apt-history"
-          onClick={(e) => { e.stopPropagation(); onHistory(); }}
-          role="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onHistory();
+          }}
           aria-label={`Histórico ${apt.aptCode}`}
+          title={`Histórico ${apt.aptCode}`}
         >
           <Clock size={10} />
-        </span>
+        </button>
       )}
       {onDelete && hasPhoto && (
-        <span
+        <button
+          type="button"
           className="apt-delete"
-          onClick={(e) => { e.stopPropagation(); onDelete(); }}
-          role="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete();
+          }}
           aria-label={`Remover foto ${apt.aptCode}`}
+          title={`Remover foto ${apt.aptCode}`}
         >
           <X size={12} />
-        </span>
+        </button>
       )}
-    </button>
+    </div>
   );
 }

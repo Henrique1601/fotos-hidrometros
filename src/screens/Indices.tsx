@@ -817,7 +817,7 @@ export default function Indices({ campaignId, go, toast }: Props) {
                   ? `OCR: ${bgOcr.currentApt ? `Ap ${bgOcr.currentApt}` : ''} (${bgOcr.processed}/${bgOcr.total})`
                   : bgOcr.successCount > 0
                   ? `${bgOcr.successCount} índices lidos`
-                  : `${pendingPhotosCount} fotos pendentes`}
+                  : `${pendingPhotosCount} ${pendingPhotosCount === 1 ? 'foto pendente' : 'fotos pendentes'}`}
               </p>
             </div>
           </div>
@@ -835,24 +835,16 @@ export default function Indices({ campaignId, go, toast }: Props) {
 
       {apt ? (
         <div className="iv iv-focus-mode">
-          {/* FOTO PRINCIPAL COM MÚLTIPLOS MODOS DE ZOOM CONFIGURÁVEIS */}
-          <div className="iv-photo-wrap">
-            <AptPhoto
-              blob={recordByApt.get(apt.aptCode)?.photo}
-              aptCode={apt.aptCode}
-              zoomMode={zoomPrefs.mode}
-              zoomLevel={zoomPrefs.level}
-              onExpand={() => setZoomModal(true)}
-            />
+          {/* FAIXA DEDICADA DE METADADOS (SEM SOBREPOR A FOTO NEM OS CONTROLES) */}
+          <div className="iv-photo-topbar">
+            <div className="iv-photo-topbar-left">
+              <span className="iv-badge-inline mono">{apt.aptCode}</span>
+              <span className="iv-meta-inline">
+                Andar {pad2(apt.floor)} · {sideLabel(apt.side)}
+              </span>
+            </div>
 
-            <span className="iv-badge mono">{apt.aptCode}</span>
-
-            <span className="iv-meta">
-              Andar {pad2(apt.floor)} · {sideLabel(apt.side)}
-            </span>
-
-            {/* GRUPO SUPERIOR DIREITO: ÍNDICE ANTERIOR EM DESTAQUE + STATUS SALVO */}
-            <div className="iv-top-right-group">
+            <div className="iv-top-right-inline">
               {prevIdx !== null && prevIdx !== undefined ? (
                 <span className="iv-prev-overlay-badge" title="Índice do mês anterior de referência">
                   <Clock size={12} className="iv-prev-overlay-icon" />
@@ -886,6 +878,17 @@ export default function Indices({ campaignId, go, toast }: Props) {
                   </span>
                 )}
             </div>
+          </div>
+
+          {/* FOTO PRINCIPAL COM MÚLTIPLOS MODOS DE ZOOM CONFIGURÁVEIS */}
+          <div className="iv-photo-wrap">
+            <AptPhoto
+              blob={recordByApt.get(apt.aptCode)?.photo}
+              aptCode={apt.aptCode}
+              zoomMode={zoomPrefs.mode}
+              zoomLevel={zoomPrefs.level}
+              onExpand={() => setZoomModal(true)}
+            />
 
             {recordByApt.get(apt.aptCode)?.photo && (
               <div className="iv-photo-actions">
@@ -934,8 +937,13 @@ export default function Indices({ campaignId, go, toast }: Props) {
                 </button>
               </div>
             )}
+          </div>
 
-            {zoomConfigOpen && (
+          {zoomConfigOpen && (
+            <div
+              className="iv-zoom-popover-backdrop"
+              onClick={() => setZoomConfigOpen(false)}
+            >
               <div
                 className="iv-zoom-popover glass"
                 onClick={(e) => e.stopPropagation()}
@@ -991,8 +999,8 @@ export default function Indices({ campaignId, go, toast }: Props) {
                   </>
                 )}
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* PAINEL INFERIOR COMPACTO E FOCADO NA DIGITAÇÃO */}
           <div className="iv-panel">
@@ -1093,6 +1101,21 @@ export default function Indices({ campaignId, go, toast }: Props) {
                 <ArrowLeft size={18} /> Voltar
               </button>
 
+              <span className="iv-pos mono">
+                {pos + 1}/{displayedUnits.length}
+              </span>
+
+              <button
+                className="btn-primary"
+                onClick={() => void handleNext()}
+                aria-label="Avançar para a próxima foto (Enter, →, PgDn ou Alt+→)"
+                title="Avançar foto (Enter, →, PgDn ou Alt+→)"
+              >
+                Avançar <ArrowRight size={18} />
+              </button>
+            </div>
+
+            <div className="iv-nav-secondary">
               <button
                 type="button"
                 className="btn-ghost btn-voucher"
@@ -1101,19 +1124,7 @@ export default function Indices({ campaignId, go, toast }: Props) {
                 title="Compartilhar comprovante / WhatsApp"
               >
                 <Share2 size={15} />
-                <span className="btn-voucher-label">WhatsApp</span>
-              </button>
-
-              <span className="iv-pos mono">
-                {pos + 1}/{displayedUnits.length}
-              </span>
-              <button
-                className="btn-primary"
-                onClick={() => void handleNext()}
-                aria-label="Avançar para a próxima foto (Enter, →, PgDn ou Alt+→)"
-                title="Avançar foto (Enter, →, PgDn ou Alt+→)"
-              >
-                Avançar <ArrowRight size={18} />
+                <span className="btn-voucher-label">Enviar comprovante (WhatsApp)</span>
               </button>
             </div>
           </div>

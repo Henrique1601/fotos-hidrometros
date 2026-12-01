@@ -106,10 +106,11 @@ test('remover foto pelo botão X atualiza o card e limpa o registro', async ({ p
   await criarCampanhaComFoto(page);
 
   await page.getByRole('button', { name: 'Fotos' }).click();
-  const apt256 = page.locator('.apt-btn', { hasText: '256' });
+  const apt256Wrap = page.locator('.apt-card-wrap', { hasText: '256' });
+  const apt256 = apt256Wrap.locator('.apt-btn');
   await expect(apt256).toHaveClass(/apt-photo/);
 
-  const btnX = apt256.locator('.apt-delete');
+  const btnX = apt256Wrap.locator('.apt-delete');
   await expect(btnX).toBeVisible();
   await btnX.click();
 

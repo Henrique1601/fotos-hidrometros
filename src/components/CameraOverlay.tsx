@@ -785,6 +785,20 @@ export default function CameraOverlay({ campaignId, towerId, apt, initialPhoto, 
         </div>
       )}
 
+      {phase === 'opening' && (
+        <div className="cam-error glass">
+          <p>Iniciando câmera…</p>
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => fileRef.current?.click()}
+            aria-label="Escolher foto da galeria ou câmera nativa"
+          >
+            <Upload size={18} /> Usar galeria / arquivo
+          </button>
+        </div>
+      )}
+
       {phase === 'error' && (
         <div className="cam-error glass">
           <p>{errorMsg}</p>

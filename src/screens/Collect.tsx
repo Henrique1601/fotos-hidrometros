@@ -129,8 +129,8 @@ export default function Collect({
       if (!colRef.current) return;
       gsap.fromTo(
         '.apt-btn',
-        { opacity: 0, scale: 0.94 },
-        { opacity: 1, scale: 1, stagger: 0.02, duration: 0.2, ease: 'power2.out' },
+        { opacity: 0.72, scale: 0.97 },
+        { opacity: 1, scale: 1, stagger: 0.008, duration: 0.12, ease: 'power2.out', clearProps: 'transform,opacity' },
       );
     },
     { dependencies: [floor, towerId], scope: colRef },
