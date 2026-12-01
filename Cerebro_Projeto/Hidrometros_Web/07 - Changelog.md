@@ -1,5 +1,29 @@
 # 07 - Changelog
 
+## 2026-12-01 — Múltiplos Modos e Níveis de Zoom Configuráveis na Conferência de Índices
+
+### Feito
+
+- **Preferências Persistentes de Zoom (`src/lib/zoomPrefs.ts` + `src/lib/zoomPrefs.test.ts`)**:
+  - Criado módulo para salvar e carregar o modo e o nível de ampliação escolhidos pelo usuário no `localStorage`.
+  - **5 Maneiras de Zoom**:
+    1. `hover` (**Lupa no mouse**): amplia a foto no ponto do cursor ao passar o mouse.
+    2. `lens` (**Lupa circular**): lente redonda flutuante de 152px com mira sutil focada apenas nos dígitos do medidor.
+    3. `click` (**Clique / Toque fixa**): trava o zoom no ponto clicado/tocado para permitir digitar o índice livremente; segundo clique solta.
+    4. `wheel` (**Roda / Pinça livre**): zoom progressivo contínuo (`1×` a `5×`) pela roda do mouse ou pinça de 2 dedos, com arraste (`pan`) e botão de reset.
+    5. `off` (**Desativado**): sem lupa na prévia (clique abre em tela cheia).
+  - **5 Níveis Configuráveis**: `1.5×`, `2.0×`, `2.3×`, `3.0×` e `4.0×`.
+- **Painel Rápido & Lightbox Interativo (`src/screens/Indices.tsx` + `src/styles.css`)**:
+  - Adicionado botão de configuração rápida de zoom e botão dedicado de tela cheia na barra superior direita da foto.
+  - Adicionada barra de zoom interativa (`1×` a `4.0×`, roda do mouse e arraste) também dentro do Lightbox de tela cheia.
+
+### Testes
+
+- `npm run test`: **109/109** testes unitários aprovados (incluindo `zoomPrefs.test.ts`).
+- `npm run build`: Typecheck (`tsc -b`) e build Vite aprovados.
+
+---
+
 ## 2026-11-30 — Correção de Bugs Críticos: Download Automático Pós-Aprovação, Loop Infinito em Consumo e Sobreposições Mobile
 
 ### Feito

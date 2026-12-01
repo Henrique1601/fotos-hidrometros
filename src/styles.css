@@ -1755,6 +1755,230 @@ select.text-input {
   cursor: not-allowed;
 }
 
+.iv-rotate-btn.is-active {
+  background: rgba(94, 234, 212, 0.22);
+  border-color: var(--cyan);
+  box-shadow: 0 0 14px rgba(94, 234, 212, 0.3);
+}
+
+.iv-photo-container.is-grabbing {
+  cursor: grab;
+}
+
+.iv-photo-container.is-grabbing:active {
+  cursor: grabbing;
+}
+
+.iv-zoom-reset-btn {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.iv-zoom-lens {
+  position: absolute;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--cyan);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(2, 8, 13, 0.9);
+  background: #030f16;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.iv-zoom-lens-crosshair {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.iv-zoom-lens-crosshair::before,
+.iv-zoom-lens-crosshair::after {
+  content: '';
+  position: absolute;
+  background: rgba(94, 234, 212, 0.32);
+}
+
+.iv-zoom-lens-crosshair::before {
+  left: 50%;
+  top: 42%;
+  bottom: 42%;
+  width: 1px;
+}
+
+.iv-zoom-lens-crosshair::after {
+  top: 50%;
+  left: 42%;
+  right: 42%;
+  height: 1px;
+}
+
+.iv-zoom-popover {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  width: min(310px, calc(100% - 24px));
+  max-height: calc(100% - 64px);
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(6, 22, 32, 0.94);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
+  z-index: 12;
+}
+
+.iv-zoom-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--cyan);
+  margin-bottom: 10px;
+}
+
+.iv-zoom-popover-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.iv-zoom-section-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  margin: 8px 0 6px;
+}
+
+.iv-zoom-modes-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.iv-zoom-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.iv-zoom-mode-btn:hover {
+  border-color: var(--border-strong);
+  background: rgba(94, 234, 212, 0.08);
+}
+
+.iv-zoom-mode-btn.is-selected {
+  border-color: var(--cyan);
+  background: rgba(94, 234, 212, 0.16);
+}
+
+.iv-zoom-mode-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.iv-zoom-mode-btn.is-selected .iv-zoom-mode-title {
+  color: var(--cyan);
+}
+
+.iv-zoom-mode-desc {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  line-height: 1.25;
+}
+
+.iv-zoom-levels-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.iv-zoom-level-chip {
+  flex: 1 1 auto;
+  min-width: 48px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.iv-zoom-level-chip.is-selected {
+  border-color: var(--cyan);
+  background: var(--cyan);
+  color: #021a1a;
+}
+
+.photo-lightbox-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.photo-lightbox-zoom-bar {
+  position: absolute;
+  bottom: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(2, 12, 18, 0.86);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(10px);
+  z-index: 12;
+}
+
+.photo-lightbox-zoom-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.photo-lightbox-zoom-chip:hover {
+  border-color: var(--border-strong);
+}
+
+.photo-lightbox-zoom-chip.is-selected {
+  background: var(--cyan);
+  color: #021a1a;
+}
+
 .iv-high-alert {
   display: flex;
   align-items: flex-start;

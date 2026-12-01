@@ -24,6 +24,7 @@ import {
   Sparkles,
   Undo2,
   X,
+  ZoomIn,
 } from 'lucide-react';
 import { db, MeterRecord } from '../db/db';
 import { updateCampaign, upsertRecord } from '../db/records';
@@ -37,6 +38,16 @@ import { selectPreviousCampaign } from '../lib/consumption';
 import { shareVoucher } from '../lib/voucher';
 import { rotateImageBlob } from '../lib/imageEdit';
 import { playFocusFeedback } from '../lib/audioHaptics';
+import {
+  clampZoomLevel,
+  getZoomModeOption,
+  loadZoomPrefs,
+  saveZoomPrefs,
+  ZOOM_MODE_OPTIONS,
+  ZOOM_PRESETS,
+  ZoomMode,
+  ZoomPrefs,
+} from '../lib/zoomPrefs';
 import GlassCard from '../components/GlassCard';
 import ConfirmModal from '../components/ConfirmModal';
 import ShortcutsModal from '../components/ShortcutsModal';
@@ -78,7 +89,13 @@ export default function Indices({ campaignId, go, toast }: Props) {
   const [rotating, setRotating] = useState(false);
   const [lastSaved, setLastSaved] = useState<{ aptCode: string; prevIndex: number | null; prevRaw: string } | null>(null);
   const [zoomModal, setZoomModal] = useState(false);
+  const [zoomPrefs, setZoomPrefs] = useState<ZoomPrefs>(() => loadZoomPrefs());
+  const [zoomConfigOpen, setZoomConfigOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  const updateZoomPrefs = useCallback((patch: Partial<ZoomPrefs>) => {
+    setZoomPrefs((prev) => saveZoomPrefs({ ...prev, ...patch }));
+  }, []);
   const [unlockModalOpen, setUnlockModalOpen] = useState(false);
   const bgOcr = useBgOcr(campaignId);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -505,6 +522,11 @@ export default function Indices({ campaignId, go, toast }: Props) {
 
       // 1. ESCAPE: fecha modais ou remove foco
       if (e.key === 'Escape') {
+        if (zoomConfigOpen) {
+          setZoomConfigOpen(false);
+          e.preventDefault();
+          return;
+        }
         if (shortcutsOpen) {
           setShortcutsOpen(false);
           e.preventDefault();
@@ -658,6 +680,7 @@ export default function Indices({ campaignId, go, toast }: Props) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     shortcutsOpen,
+    zoomConfigOpen,
     zoomModal,
     showSearch,
     pos,
@@ -812,12 +835,14 @@ export default function Indices({ campaignId, go, toast }: Props) {
 
       {apt ? (
         <div className="iv iv-focus-mode">
-          {/* FOTO PRINCIPAL COM ZOOM DINÂMICO NO MOUSE */}
+          {/* FOTO PRINCIPAL COM MÚLTIPLOS MODOS DE ZOOM CONFIGURÁVEIS */}
           <div className="iv-photo-wrap">
             <AptPhoto
               blob={recordByApt.get(apt.aptCode)?.photo}
               aptCode={apt.aptCode}
-              onClick={() => setZoomModal(true)}
+              zoomMode={zoomPrefs.mode}
+              zoomLevel={zoomPrefs.level}
+              onExpand={() => setZoomModal(true)}
             />
 
             <span className="iv-badge mono">{apt.aptCode}</span>
@@ -866,6 +891,35 @@ export default function Indices({ campaignId, go, toast }: Props) {
               <div className="iv-photo-actions">
                 <button
                   type="button"
+                  className={`iv-rotate-btn glass${zoomConfigOpen ? ' is-active' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setZoomConfigOpen((prev) => !prev);
+                  }}
+                  aria-label="Configurar zoom da foto"
+                  title="Configurar modo e nível de zoom"
+                >
+                  <ZoomIn size={14} />
+                  <span>
+                    {zoomPrefs.mode === 'off'
+                      ? 'Zoom off'
+                      : `${zoomPrefs.level.toFixed(1)}× · ${getZoomModeOption(zoomPrefs.mode).shortLabel}`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="iv-rotate-btn glass"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setZoomModal(true);
+                  }}
+                  aria-label="Ampliar foto em tela cheia (Z)"
+                  title="Tela cheia (Z)"
+                >
+                  <Maximize2 size={14} />
+                </button>
+                <button
+                  type="button"
                   className="iv-rotate-btn glass"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -878,6 +932,64 @@ export default function Indices({ campaignId, go, toast }: Props) {
                   <RotateCw size={14} className={rotating ? 'spin' : ''} />
                   <span>Girar 90°</span>
                 </button>
+              </div>
+            )}
+
+            {zoomConfigOpen && (
+              <div
+                className="iv-zoom-popover glass"
+                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-label="Configurações de zoom"
+              >
+                <div className="iv-zoom-popover-head">
+                  <span>Configurar Zoom</span>
+                  <button
+                    type="button"
+                    className="iv-zoom-popover-close"
+                    onClick={() => setZoomConfigOpen(false)}
+                    aria-label="Fechar configuração de zoom"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+
+                <div className="iv-zoom-section-label">Maneira de ampliar</div>
+                <div className="iv-zoom-modes-grid">
+                  {ZOOM_MODE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`iv-zoom-mode-btn${zoomPrefs.mode === opt.id ? ' is-selected' : ''}`}
+                      onClick={() => {
+                        updateZoomPrefs({ mode: opt.id });
+                      }}
+                    >
+                      <span className="iv-zoom-mode-title">{opt.label}</span>
+                      <span className="iv-zoom-mode-desc">{opt.description}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {zoomPrefs.mode !== 'off' && (
+                  <>
+                    <div className="iv-zoom-section-label">Nível de ampliação</div>
+                    <div className="iv-zoom-levels-row">
+                      {ZOOM_PRESETS.map((lvl) => (
+                        <button
+                          key={lvl}
+                          type="button"
+                          className={`iv-zoom-level-chip mono${zoomPrefs.level === lvl ? ' is-selected' : ''}`}
+                          onClick={() => {
+                            updateZoomPrefs({ level: lvl });
+                          }}
+                        >
+                          {lvl.toFixed(1)}×
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -1149,61 +1261,288 @@ export default function Indices({ campaignId, go, toast }: Props) {
 interface AptPhotoProps {
   blob?: Blob | null;
   aptCode: string;
-  onClick?: () => void;
+  zoomMode: ZoomMode;
+  zoomLevel: number;
+  onExpand?: () => void;
 }
 
-function AptPhoto({ blob, aptCode, onClick }: AptPhotoProps) {
+const LENS_SIZE = 152;
+
+function AptPhoto({ blob, aptCode, zoomMode, zoomLevel, onExpand }: AptPhotoProps) {
   const url = usePhotoUrl(blob);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [coords, setCoords] = useState({ x: 50, y: 50 });
+  const [boxSize, setBoxSize] = useState({ w: 0, h: 0 });
+  const [clickLocked, setClickLocked] = useState(false);
+  const [wheelZoom, setWheelZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{ startX: number; startY: number; panX: number; panY: number; moved: boolean } | null>(null);
+  const pinchRef = useRef<{ startDist: number; startZoom: number } | null>(null);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  useEffect(() => {
+    setClickLocked(false);
+    setWheelZoom(1);
+    setPan({ x: 0, y: 0 });
+    setIsHovered(false);
+  }, [aptCode, zoomMode]);
+
+  const updatePointer = (clientX: number, clientY: number) => {
     const el = containerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
-    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    const x = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
     setCoords({ x, y });
+    setBoxSize({ w: rect.width, h: rect.height });
   };
 
-  const handleMouseEnter = () => {
-    setIsHovered(true);
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (zoomMode === 'wheel' && dragRef.current) {
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragRef.current.moved = true;
+      setPan({ x: dragRef.current.panX + dx, y: dragRef.current.panY + dy });
+      return;
+    }
+    if (zoomMode === 'hover' || zoomMode === 'lens') {
+      updatePointer(e.clientX, e.clientY);
+    }
+  };
+
+  const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (zoomMode === 'hover' || zoomMode === 'lens') {
+      updatePointer(e.clientX, e.clientY);
+      setIsHovered(true);
+    }
   };
 
   const handleMouseLeave = () => {
-    setIsHovered(false);
-    setCoords({ x: 50, y: 50 });
+    dragRef.current = null;
+    if (zoomMode === 'hover' || zoomMode === 'lens') {
+      setIsHovered(false);
+      setCoords({ x: 50, y: 50 });
+    }
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (zoomMode !== 'wheel') return;
+    e.preventDefault();
+    const step = e.deltaY < 0 ? 0.35 : -0.35;
+    setWheelZoom((prev) => {
+      const next = Math.round(Math.min(5, Math.max(1, prev + step)) * 100) / 100;
+      if (next <= 1) setPan({ x: 0, y: 0 });
+      return next;
+    });
+  };
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (zoomMode === 'lens' && e.touches.length === 1) {
+      updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+      setIsHovered(true);
+      return;
+    }
+    if (zoomMode === 'wheel') {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        pinchRef.current = { startDist: Math.hypot(dx, dy), startZoom: wheelZoom };
+      } else if (e.touches.length === 1 && wheelZoom > 1) {
+        dragRef.current = {
+          startX: e.touches[0].clientX,
+          startY: e.touches[0].clientY,
+          panX: pan.x,
+          panY: pan.y,
+          moved: false,
+        };
+      }
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (zoomMode === 'lens' && e.touches.length === 1) {
+      updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+      return;
+    }
+    if (zoomMode === 'wheel') {
+      if (e.touches.length === 2 && pinchRef.current) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const ratio = Math.hypot(dx, dy) / Math.max(1, pinchRef.current.startDist);
+        const next = Math.round(Math.min(5, Math.max(1, pinchRef.current.startZoom * ratio)) * 100) / 100;
+        setWheelZoom(next);
+        if (next <= 1) setPan({ x: 0, y: 0 });
+      } else if (e.touches.length === 1 && dragRef.current) {
+        const dx = e.touches[0].clientX - dragRef.current.startX;
+        const dy = e.touches[0].clientY - dragRef.current.startY;
+        dragRef.current.moved = true;
+        setPan({ x: dragRef.current.panX + dx, y: dragRef.current.panY + dy });
+      }
+    }
+  };
+
+  const handleTouchEnd = () => {
+    pinchRef.current = null;
+    dragRef.current = null;
+    if (zoomMode === 'lens') {
+      setIsHovered(false);
+    }
+  };
+
+  const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (zoomMode === 'click') {
+      if (!clickLocked) {
+        updatePointer(e.clientX, e.clientY);
+        setClickLocked(true);
+      } else {
+        setClickLocked(false);
+      }
+      return;
+    }
+    if (zoomMode === 'wheel') {
+      if (dragRef.current?.moved) return;
+      if (wheelZoom === 1) {
+        updatePointer(e.clientX, e.clientY);
+        setWheelZoom(zoomLevel);
+      } else {
+        setWheelZoom(1);
+        setPan({ x: 0, y: 0 });
+      }
+      return;
+    }
+    onExpand?.();
   };
 
   if (!url) return <div className="iv-photo-placeholder" aria-label={`Foto ${aptCode}`} />;
 
+  const isHoverZoom = zoomMode === 'hover' && isHovered;
+  const isClickZoom = zoomMode === 'click' && clickLocked;
+  const isWheelZoom = zoomMode === 'wheel' && wheelZoom > 1;
+  const isLensActive = zoomMode === 'lens' && isHovered && boxSize.w > 0 && boxSize.h > 0;
+
+  let imgStyle: React.CSSProperties = {
+    transformOrigin: `${coords.x}% ${coords.y}%`,
+    transform: 'scale(1)',
+  };
+
+  if (isHoverZoom || isClickZoom) {
+    imgStyle = {
+      transformOrigin: `${coords.x}% ${coords.y}%`,
+      transform: `scale(${zoomLevel})`,
+    };
+  } else if (isWheelZoom) {
+    imgStyle = {
+      transformOrigin: 'center center',
+      transform: `translate(${pan.x}px, ${pan.y}px) scale(${wheelZoom})`,
+    };
+  }
+
+  const pointerPxX = (coords.x / 100) * boxSize.w;
+  const pointerPxY = (coords.y / 100) * boxSize.h;
+  const halfLens = LENS_SIZE / 2;
+
   return (
     <div
       ref={containerRef}
-      className={`iv-photo-container${isHovered ? ' is-zooming' : ''}`}
+      className={`iv-photo-container${isHoverZoom || isClickZoom || isWheelZoom ? ' is-zooming' : ''}${zoomMode === 'wheel' && isWheelZoom ? ' is-grabbing' : ''}`}
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      onClick={onClick}
+      onMouseDown={(e) => {
+        if (zoomMode === 'wheel' && wheelZoom > 1) {
+          dragRef.current = {
+            startX: e.clientX,
+            startY: e.clientY,
+            panX: pan.x,
+            panY: pan.y,
+            moved: false,
+          };
+        }
+      }}
+      onMouseUp={() => {
+        setTimeout(() => {
+          dragRef.current = null;
+        }, 0);
+      }}
+      onWheel={handleWheel}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onClick={handleClick}
     >
       <img
         src={url}
         alt={`Foto ${aptCode}`}
         className="iv-photo iv-photo-zoomable"
-        style={{
-          transformOrigin: `${coords.x}% ${coords.y}%`,
-          transform: isHovered ? 'scale(2.3)' : 'scale(1)',
-        }}
+        style={imgStyle}
+        draggable={false}
       />
-      {isHovered ? (
+
+      {isLensActive && (
+        <div
+          className="iv-zoom-lens"
+          style={{
+            width: LENS_SIZE,
+            height: LENS_SIZE,
+            left: Math.max(0, Math.min(boxSize.w - LENS_SIZE, pointerPxX - halfLens)),
+            top: Math.max(0, Math.min(boxSize.h - LENS_SIZE, pointerPxY - halfLens)),
+          }}
+          aria-hidden="true"
+        >
+          <img
+            src={url}
+            alt=""
+            style={{
+              width: boxSize.w,
+              height: boxSize.h,
+              objectFit: 'contain',
+              transformOrigin: '0 0',
+              transform: `translate(${halfLens - pointerPxX * zoomLevel}px, ${halfLens - pointerPxY * zoomLevel}px) scale(${zoomLevel})`,
+              maxWidth: 'none',
+            }}
+          />
+          <span className="iv-zoom-lens-crosshair" />
+        </div>
+      )}
+
+      {isHoverZoom && (
         <span className="iv-zoom-active-badge">
-          🔍 Lupa 2.3× ativa
+          🔍 Lupa {zoomLevel.toFixed(1)}× ativa
         </span>
-      ) : (
+      )}
+      {isLensActive && (
+        <span className="iv-zoom-active-badge">
+          🔍 Lente {zoomLevel.toFixed(1)}× ativa
+        </span>
+      )}
+      {isClickZoom && (
+        <span className="iv-zoom-active-badge">
+          📌 Fixo {zoomLevel.toFixed(1)}× · Clique p/ soltar
+        </span>
+      )}
+      {isWheelZoom && (
+        <button
+          type="button"
+          className="iv-zoom-active-badge iv-zoom-reset-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            setWheelZoom(1);
+            setPan({ x: 0, y: 0 });
+          }}
+        >
+          🔍 {wheelZoom.toFixed(1)}× · Resetar 1×
+        </button>
+      )}
+
+      {!isHoverZoom && !isLensActive && !isClickZoom && !isWheelZoom && (
         <span className="iv-zoom-hint">
-          <Maximize2 size={12} /> Passe o mouse p/ zoom
+          <Maximize2 size={12} />{' '}
+          {zoomMode === 'hover' && `Passe o mouse (${zoomLevel.toFixed(1)}×)`}
+          {zoomMode === 'lens' && `Passe p/ lupa circular (${zoomLevel.toFixed(1)}×)`}
+          {zoomMode === 'click' && `Toque/clique p/ fixar (${zoomLevel.toFixed(1)}×)`}
+          {zoomMode === 'wheel' && 'Roda/pinça ou clique p/ zoom'}
+          {zoomMode === 'off' && 'Clique p/ tela cheia'}
         </span>
       )}
     </div>
@@ -1212,6 +1551,76 @@ function AptPhoto({ blob, aptCode, onClick }: AptPhotoProps) {
 
 function LightboxPhoto({ blob, aptCode }: { blob?: Blob | null; aptCode: string }) {
   const url = usePhotoUrl(blob);
+  const [scale, setScale] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
+
+  useEffect(() => {
+    setScale(1);
+    setPan({ x: 0, y: 0 });
+  }, [aptCode]);
+
   if (!url) return <div className="iv-photo-placeholder" aria-label={`Foto ${aptCode}`} />;
-  return <img src={url} alt={`Foto ${aptCode}`} className="iv-photo" />;
+
+  const applyScale = (next: number) => {
+    const clamped = clampZoomLevel(next);
+    if (next <= 1) {
+      setScale(1);
+      setPan({ x: 0, y: 0 });
+    } else {
+      setScale(clamped);
+    }
+  };
+
+  return (
+    <div
+      className="photo-lightbox-stage"
+      onWheel={(e) => {
+        e.preventDefault();
+        const next = scale + (e.deltaY < 0 ? 0.35 : -0.35);
+        applyScale(next <= 1.05 ? 1 : next);
+      }}
+      onMouseDown={(e) => {
+        if (scale <= 1) return;
+        dragRef.current = { startX: e.clientX, startY: e.clientY, panX: pan.x, panY: pan.y };
+      }}
+      onMouseMove={(e) => {
+        if (!dragRef.current) return;
+        setPan({
+          x: dragRef.current.panX + (e.clientX - dragRef.current.startX),
+          y: dragRef.current.panY + (e.clientY - dragRef.current.startY),
+        });
+      }}
+      onMouseUp={() => {
+        dragRef.current = null;
+      }}
+      onMouseLeave={() => {
+        dragRef.current = null;
+      }}
+    >
+      <img
+        src={url}
+        alt={`Foto ${aptCode}`}
+        className="iv-photo"
+        draggable={false}
+        style={{
+          transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})`,
+          transition: dragRef.current ? 'none' : 'transform 0.12s ease-out',
+          cursor: scale > 1 ? 'grab' : 'default',
+        }}
+      />
+      <div className="photo-lightbox-zoom-bar" onClick={(e) => e.stopPropagation()}>
+        {[1, ...ZOOM_PRESETS].map((lvl) => (
+          <button
+            key={lvl}
+            type="button"
+            className={`photo-lightbox-zoom-chip mono${Math.abs(scale - lvl) < 0.05 ? ' is-selected' : ''}`}
+            onClick={() => applyScale(lvl)}
+          >
+            {lvl === 1 ? '1×' : `${lvl.toFixed(1)}×`}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
