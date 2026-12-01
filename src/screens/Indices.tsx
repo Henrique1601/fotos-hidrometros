@@ -1285,7 +1285,7 @@ function AptPhoto({ blob, aptCode, zoomMode, zoomLevel, onExpand }: AptPhotoProp
     setWheelZoom(1);
     setPan({ x: 0, y: 0 });
     setIsHovered(false);
-  }, [aptCode, zoomMode]);
+  }, [zoomMode]);
 
   const updatePointer = (clientX: number, clientY: number) => {
     const el = containerRef.current;
